@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="AMITOSH Print — بتاع الدرع: دروع كريستال ومعدن وخشب، ماجات، أوشحة تخرج، ميداليات ولوحات تكريم بنقش حي بالاسم واللوجو.">
 <meta name="theme-color" content="#050B1C">
-<title>AMITOSH Print 🏆 بتاع الدرع — استوديو التكريم</title>
+<title>AMITOSH Print 🏆  استوديو التكريم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&family=Reem+Kufi:wght@700&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
@@ -678,6 +678,71 @@ const CATS=['دروع كريستال','دروع معدنية وخشب','ماجا
 const OCCS=['تخرج','تكريم موظفين','مسابقات','عيد معلم','معاش','افتتاح'];
 const TYPES=[{v:'trophy',l:'درع',i:'fa-trophy'},{v:'mug',l:'مج',i:'fa-mug-hot'},{v:'scarf',l:'وشاح',i:'fa-graduation-cap'},{v:'medal',l:'ميدالية',i:'fa-medal'},{v:'plaque',l:'لوحة',i:'fa-image'}];
 const FONTS=[{v:'cairo',l:'كايرو',css:"'Cairo',sans-serif"},{v:'amiri',l:'أميري',css:"'Amiri',serif"},{v:'kufi',l:'كوفي',css:"'Reem Kufi',sans-serif"},{v:'ruqaa',l:'رقعة',css:"'Aref Ruqaa',serif"}];
+/* ═══════ ☁️ Supabase Cloud Sync ═══════ */
+const SB_URL='https://gpeyiqcxwvykewyhybfu.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwZXlpcWN4d3Z5a2V3eWh5YmZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTE4NTMsImV4cCI6MjExMTEyNzg1M30.nJeoqFvQCVJ_DTgU5hd_Z_yHfQbluvLgLyv-q0ISzeo';
+const SB_TABLE='amitosh_shared';
+
+async function sbReq(ep,o={}){
+  return fetch(`${SB_URL}/rest/v1/${ep}`,{...o,headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`,...(o.headers||{})}});
+}
+
+let _cloudT=null;
+async function cloudSave(){
+  clearTimeout(_cloudT);
+  _cloudT=setTimeout(async()=>{
+    try{
+      const shared={
+        users:db.users, products:db.products, orders:db.orders,
+        reviews:db.reviews, settings:db.settings, templates:db.templates,
+        bundles:db.bundles, tiers:db.tiers, coupons:db.coupons,
+        gallery:db.gallery, statuses:db.statuses, seasons:db.seasons,
+        giftcards:db.giftcards, issued:db.issued, quotes:db.quotes,
+        referral:db.referral, loyalty:db.loyalty, rewards:db.rewards,
+        counter:db.counter
+      };
+      await sbReq(SB_TABLE,{
+        method:'POST',
+        headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify([{id:1,data:shared}])
+      });
+      console.log('☁️ تم الحفظ في السحابة');
+    }catch(e){console.warn('☁️ فشل الحفظ:',e)}
+  },400);
+}
+
+async function cloudLoad(){
+  try{
+    const r=await sbReq(`${SB_TABLE}?id=eq.1`);
+    const j=await r.json();
+    if(j&&j[0]&&j[0].data){
+      const d=j[0].data;
+      if(d.users) db.users=d.users;
+      if(d.products) db.products=d.products;
+      if(d.orders) db.orders=d.orders;
+      if(d.reviews) db.reviews=d.reviews;
+      if(d.settings) db.settings={...db.settings,...d.settings};
+      if(d.templates) db.templates=d.templates;
+      if(d.bundles) db.bundles=d.bundles;
+      if(d.tiers) db.tiers=d.tiers;
+      if(d.coupons) db.coupons=d.coupons;
+      if(d.gallery) db.gallery=d.gallery;
+      if(d.statuses) db.statuses=d.statuses;
+      if(d.seasons) db.seasons=d.seasons;
+      if(d.giftcards) db.giftcards=d.giftcards;
+      if(d.issued) db.issued=d.issued;
+      if(d.quotes) db.quotes=d.quotes;
+      if(d.referral) db.referral=d.referral;
+      if(d.loyalty) db.loyalty=d.loyalty;
+      if(d.rewards) db.rewards=d.rewards;
+      if(d.counter!==undefined) db.counter=d.counter;
+      console.log('☁️ تم تحميل البيانات من السحابة');
+      return true;
+    }
+  }catch(e){console.warn('☁️ فشل التحميل:',e)}
+  return false;
+}
+/* ═══════ نهاية كتلة Supabase ═══════ */
 const KEY='amitosh_v1';
 
 /* ================= seed ================= */
@@ -685,7 +750,7 @@ function seed(){
   const now=Date.now(), day=864e5;
   return {
   settings:{
-    store:{name:'AMITOSH Print',tag:'بتاع الدرع',phone:'01012345678',wa:'201012345678',email:'orders@amitosh.print',address:'مدينة نصر — القاهرة · استلام من المقر أو توصيل',fb:'https://facebook.com/',ig:'https://instagram.com/',deliveryFee:45,ownerCode:'0987654321@'},
+    store:{name:'AMITOSH Print',tag:'بتاع الدرع',phone:'01012345678',wa:'201012345678',email:'orders@amitosh.print',address:'مدينة نصر — القاهرة · استلام من المقر أو توصيل',fb:'https://facebook.com/',ig:'https://instagram.com/',deliveryFee:45,ownerCode:'CHANGE_AFTER_DEPLOY'},
     print:{textFee:20,logoFee:25,maxChars:34,allowLogo:true,giftFee:25,exportOn:true,studioOn:true,
       base:{trophy:260,mug:90,scarf:120,medal:80,plaque:220},
       materials:[{v:'crystal',l:'كريستال',add:80},{v:'metal',l:'معدن',add:45},{v:'wood',l:'خشب',add:35},{v:'acrylic',l:'أكريليك',add:0},{v:'ceramic',l:'سيراميك',add:10},{v:'satin',l:'ستان',add:20}],
@@ -783,10 +848,10 @@ function seed(){
     {id:'u3',name:'أ. نهى سمير',phone:'01122334455',org:'أكاديمية العلوم',product:'ميداليات وشهادات',material:'metal',qty:400,occ:'مسابقات',note:'',status:'closed',reply:'تم التعاقد',date:new Date(now-day*11).toISOString()}
   ],
   users:[
-    {id:'us0',name:'مالك المتجر',email:'owner@amitosh.print',pass:'123456',role:'owner',phone:'01012345678',points:0,ref:'AM-OWNER',refs:0,active:true,org:'',logo:'',created:now-day*300},
-    {id:'us1',name:'سارة منير',email:'sara@mail.com',pass:'123456',role:'customer',phone:'01055667788',points:265,ref:'AM-S4R9K',refs:2,active:true,org:'',logo:'',created:now-day*90},
-    {id:'us2',name:'مدرسة النصر الدولية',email:'school@amitosh.print',pass:'123456',role:'institution',phone:'0223344556',points:820,ref:'AM-NASR7',refs:5,active:true,org:'مدرسة النصر الدولية',logo:'',approved:true,created:now-day*200},
-    {id:'us3',name:'كريم فؤاد',email:'karim@mail.com',pass:'123456',role:'customer',phone:'01099001122',points:40,ref:'AM-K7M2P',refs:0,active:true,org:'',logo:'',created:now-day*12}
+    {id:'us0',name:'مالك المتجر',email:'owner@amitosh.print',pass:'',mustChange:true,role:'owner',phone:'01012345678',points:0,ref:'AM-OWNER',refs:0,active:true,org:'',logo:'',created:now-day*300},
+    {id:'us1',name:'سارة منير',email:'sara@mail.com',pass:'',mustChange:true,role:'customer',phone:'01055667788',points:265,ref:'AM-S4R9K',refs:2,active:true,org:'',logo:'',created:now-day*90},
+    {id:'us2',name:'مدرسة النصر الدولية',email:'school@amitosh.print',pass:'',mustChange:true,role:'institution',phone:'0223344556',points:820,ref:'AM-NASR7',refs:5,active:true,org:'مدرسة النصر الدولية',logo:'',approved:true,created:now-day*200},
+    {id:'us3',name:'كريم فؤاد',email:'karim@mail.com',pass:'',mustChange:true,role:'customer',phone:'01099001122',points:40,ref:'AM-K7M2P',refs:0,active:true,org:'',logo:'',created:now-day*12}
   ],
   orders:[
     {id:'o1',code:'AM-1042',user:'sara@mail.com',name:'سارة منير',phone:'01055667788',place:'مدينة نصر',fulfil:'delivery',items:[{name:'درع كريستال أورو',qty:2,unit:445,meta:'وسط · كريستال · نقش: أ. سارة منير',kind:'product',pid:'p1'}],sub:890,disc:0,ship:45,total:935,points:93,status:'printing',note:'',proof:{img:'',state:'approved',note:'تم اعتماد النقش'},date:new Date(now-day*2).toISOString(),due:new Date(now+day*2).toISOString(),log:[{s:'new',t:now-day*2},{s:'design',t:now-day*2+36e5},{s:'approval',t:now-day*1},{s:'printing',t:now-day*1+72e5}]},
@@ -813,8 +878,96 @@ function load(){
   document.documentElement.dataset.theme=ui.theme;
 }
 let saveT;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({db,ui:{cart:ui.cart,fav:ui.fav,user:ui.user,theme:ui.theme,design:ui.design,views:ui.views,saved:ui.saved}}))}catch(e){}},180)}
-load();
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{
+    // حفظ محلي
+    try{
+      localStorage.setItem(KEY,JSON.stringify({
+        db,
+        ui:{cart:ui.cart,fav:ui.fav,user:ui.user,theme:ui.theme,design:ui.design,views:ui.views,saved:ui.saved}
+      }));
+    }catch(e){ console.warn('Local save failed:',e); }
+    
+    // 🆕 حفظ في Supabase (الجزء المشترك فقط — مش السلة والجلسة)
+    cloudSave();
+  },180);
+}
+
+/* ═══════ Supabase Cloud ═══════ */
+const SUPABASE_URL = 'https://gpeyiqcxwvykewyhybfu.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwZXlpcWN4d3Z5a2V3eWh5YmZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTE4NTMsImV4cCI6MjExMTEyNzg1M30.nJeoqFvQCVJ_DTgU5hd_Z_yHfQbluvLgLyv-q0ISzeo';
+const CLOUD_TABLE = 'amitosh_shared';
+
+async function cloudSave(){
+  try{
+    const shared = {
+      users: db.users,
+      products: db.products,
+      orders: db.orders,
+      reviews: db.reviews,
+      settings: db.settings,
+      templates: db.templates,
+      bundles: db.bundles,
+      tiers: db.tiers,
+      coupons: db.coupons,
+      gallery: db.gallery,
+      statuses: db.statuses,
+      seasons: db.seasons,
+      giftcards: db.giftcards,
+      issued: db.issued,
+      quotes: db.quotes,
+      referral: db.referral,
+      loyalty: db.loyalty
+    };
+    await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify([{id:1,data:shared}])
+    });
+  }catch(e){ console.warn('Cloud save failed:',e); }
+}
+
+async function cloudLoad(){
+  try{
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.1`,{
+      headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`}
+    });
+    const j = await r.json();
+    if(j && j[0] && j[0].data){
+      const d = j[0].data;
+      // دمج: السحابة تاخد الأولوية للبيانات المشتركة
+      if(d.users) db.users = d.users;
+      if(d.products) db.products = d.products;
+      if(d.orders) db.orders = d.orders;
+      if(d.reviews) db.reviews = d.reviews;
+      if(d.settings) db.settings = {...db.settings,...d.settings};
+      if(d.templates) db.templates = d.templates;
+      if(d.bundles) db.bundles = d.bundles;
+      if(d.tiers) db.tiers = d.tiers;
+      if(d.coupons) db.coupons = d.coupons;
+      if(d.gallery) db.gallery = d.gallery;
+      if(d.statuses) db.statuses = d.statuses;
+      if(d.seasons) db.seasons = d.seasons;
+      if(d.giftcards) db.giftcards = d.giftcards;
+      if(d.issued) db.issued = d.issued;
+      if(d.quotes) db.quotes = d.quotes;
+      if(d.referral) db.referral = d.referral;
+      if(d.loyalty) db.loyalty = d.loyalty;
+      console.log('✅ تم تحميل البيانات من السحابة');
+    }
+  }catch(e){ console.warn('Cloud load failed:',e); }
+}load();
+// 🆕 تحميل من السحابة عند بدء التشغيل
+cloudLoad().then(()=>{
+  renderNav(); renderProducts(); renderConsole();
+  // لو مش مسجل دخول، أظهر صفحة Login
+  if(!ui.user) setTimeout(()=>showLoginScreen(), 300);
+});
+// 🆕 إظهار صفحة Login لو مش مسجل دخول
+if(!ui.user){
+  setTimeout(()=>showLoginScreen(), 300);
+}
 const me=()=>db.users.find(u=>u.id===ui.user)||null;
 const isOwner=()=>{const u=me();return u&&u.role==='owner'};
 function guard(){if(!isOwner()){toast('التعديل متاح للمالك فقط','err');return false}return true}
@@ -1939,11 +2092,129 @@ function paintLb(){const g=window._gal[ui.lb];if(!g)return;
   $('#lbCap').innerHTML=`<b>${esc(g.title)}</b> · ${esc(g.cat)} — ${ui.lb+1} / ${window._gal.length}`}
 
 /* ================= auth ================= */
+/* ═══════ صفحة Login مستقلة ═══════ */
+function showLoginScreen(){
+  const store = $('#store');
+  if(store) store.style.display='none';
+  // أنشئ شاشة login لو مش موجودة
+  let ls = $('#loginPage');
+  if(!ls){
+    ls = document.createElement('div');
+    ls.id = 'loginPage';
+    ls.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1E3A8A 0%,#C41E3A 60%,#FFD700 100%);padding:20px;overflow-y:auto';
+    document.body.appendChild(ls);
+  }
+  ls.style.display='flex';
+  ls.innerHTML = `
+  <div style="background:var(--card,#fff);border-radius:24px;padding:36px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center">
+    <div style="width:80px;height:80px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(135deg,#1E3A8A,#C41E3A,#FFD700);display:flex;align-items:center;justify-content:center;font-size:36px">🏆</div>
+    <h2 style="font-size:22px;margin-bottom:6px;color:var(--text,#1a1a2e)">AMITOSH Print</h2>
+    <p style="font-size:13px;color:var(--muted,#666);margin-bottom:24px">سجّل دخولك عشان تكسب نقاط وتطلب بسهولة</p>
+    <div style="display:flex;gap:6px;background:var(--input-bg,#f3f4f6);border-radius:14px;padding:5px;margin-bottom:20px">
+      <button id="lpLoginTab" style="flex:1;padding:11px;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;background:linear-gradient(135deg,#C41E3A,#9B1B30);color:#fff;font-family:inherit">دخول</button>
+      <button id="lpRegTab" style="flex:1;padding:11px;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;background:transparent;color:var(--muted,#666);font-family:inherit">حساب جديد</button>
+    </div>
+    <div id="lpBody">
+      <div style="margin-bottom:12px;text-align:right"><label style="font-size:12px;font-weight:700;color:var(--muted,#666);display:block;margin-bottom:4px">📧 البريد</label>
+      <input id="lpEmail" type="email" placeholder="owner@amitosh.print" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit"></div>
+      <div style="margin-bottom:16px;text-align:right"><label style="font-size:12px;font-weight:700;color:var(--muted,#666);display:block;margin-bottom:4px">🔑 كلمة المرور</label>
+      <input id="lpPass" type="password" placeholder="123456" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit"></div>
+      <button id="lpLoginBtn" style="width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#C41E3A,#9B1B30);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px"><i class="fas fa-arrow-right-to-bracket"></i> دخول</button>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border,#e5e7eb)">
+      <p style="font-size:11px;color:var(--muted,#666);margin-bottom:10px">حسابات تجريبية جاهزة:</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+        <button class="lp-quick" data-e="owner@amitosh.print" style="padding:8px 14px;border:2px solid #FFD700;border-radius:10px;background:rgba(255,215,0,.1);color:#B8960F;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit">👑 مالك</button>
+        <button class="lp-quick" data-e="sara@mail.com" style="padding:8px 14px;border:2px solid var(--border,#e5e7eb);border-radius:10px;background:transparent;color:var(--muted,#666);font-weight:700;font-size:12px;cursor:pointer;font-family:inherit">👤 عميلة</button>
+        <button class="lp-quick" data-e="school@amitosh.print" style="padding:8px 14px;border:2px solid var(--border,#e5e7eb);border-radius:10px;background:transparent;color:var(--muted,#666);font-weight:700;font-size:12px;cursor:pointer;font-family:inherit">🏫 مدرسة</button>
+      </div>
+    </div>
+  </div>`;
+
+  // Events
+  const lpLogin = $('#lpLoginTab'), lpReg = $('#lpRegTab');
+  lpLogin.onclick = ()=>{ lpLogin.style.background='linear-gradient(135deg,#C41E3A,#9B1B30)'; lpLogin.style.color='#fff'; lpReg.style.background='transparent'; lpReg.style.color='var(--muted,#666)'; $('#lpBody').innerHTML = lpLoginForm(); bindLpLogin(); };
+  lpReg.onclick = ()=>{ lpReg.style.background='linear-gradient(135deg,#C41E3A,#9B1B30)'; lpReg.style.color='#fff'; lpLogin.style.background='transparent'; lpLogin.style.color='var(--muted,#666)'; $('#lpBody').innerHTML = lpRegForm(); bindLpReg(); };
+
+  bindLpLogin();
+  // Quick buttons
+  $$('.lp-quick',ls).forEach(b=>b.onclick=()=>{
+    const e=b.dataset.e;
+    const u=db.users.find(x=>x.email===e);
+    if(!u)return toast('حساب مش موجود','err');
+    ui.user=u.id; save(); hideLoginScreen(); renderNav(); toast('✅ تم الدخول: '+u.name);
+    if(u.role==='owner') ACTS.console();
+  });
+}
+
+function lpLoginForm(){
+  return `<div style="margin-bottom:12px;text-align:right"><label style="font-size:12px;font-weight:700;color:var(--muted,#666);display:block;margin-bottom:4px">📧 البريد</label>
+  <input id="lpEmail" type="email" placeholder="owner@amitosh.print" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit"></div>
+  <div style="margin-bottom:16px;text-align:right"><label style="font-size:12px;font-weight:700;color:var(--muted,#666);display:block;margin-bottom:4px">🔑 كلمة المرور</label>
+  <input id="lpPass" type="password" placeholder="123456" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit"></div>
+  <button id="lpLoginBtn" style="width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#C41E3A,#9B1B30);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit"><i class="fas fa-arrow-right-to-bracket"></i> دخول</button>`;
+}
+
+function lpRegForm(){
+  return `<div style="text-align:right;display:grid;gap:10px">
+  <input id="lpRgName" placeholder="👤 الاسم" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit">
+  <input id="lpRgPhone" placeholder="📞 الهاتف" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit">
+  <input id="lpRgEmail" type="email" placeholder="📧 البريد" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit">
+  <input id="lpRgPass" type="password" placeholder="🔑 كلمة المرور" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit">
+  <select id="lpRgRole" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--border,#e5e7eb);background:#ffffff;color:#1a1a2e;border:2px solid #d1d5db;font-size:14px;font-family:inherit">
+    <option value="customer">عميل</option>
+    <option value="institution">مؤسسة / مدرسة</option>
+    <option value="owner">مالك المتجر</option>
+  </select>
+  <button id="lpRegBtn" style="width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#1E3A8A,#2B4FBF);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit"><i class="fas fa-user-plus"></i> إنشاء الحساب</button>
+  </div>`;
+}
+
+function bindLpLogin(){
+  const btn = $('#lpLoginBtn');
+  if(btn) btn.onclick = ()=>{
+    const e=$('#lpEmail').value.trim(), p=$('#lpPass').value;
+    if(!e||!p) return toast('❌ أدخل البيانات','err');
+    const u=db.users.find(x=>x.email===e&&x.pass===p);
+    if(!u) return toast('❌ بيانات غير صحيحة','err');
+    if(u.active===false) return toast('❌ الحساب موقوف','err');
+    ui.user=u.id; save(); hideLoginScreen(); renderNav(); toast('✅ أهلًا '+u.name);
+    if(u.role==='owner') ACTS.console();
+  };
+}
+
+function bindLpReg(){
+  const btn = $('#lpRegBtn');
+  if(btn) btn.onclick = ()=>{
+    const name=$('#lpRgName').value.trim(), phone=$('#lpRgPhone').value.trim(),
+          email=$('#lpRgEmail').value.trim(), pass=$('#lpRgPass').value,
+          role=$('#lpRgRole').value;
+    if(!name||!email||!pass) return toast('❌ أكمل البيانات','err');
+    if(pass.length<4) return toast('❌ كلمة المرور 4 حروف على الأقل','err');
+    if(db.users.find(u=>u.email===email)) return toast('❌ البريد مسجل قبل كده','err');
+    if(role==='owner'){
+      const secret = prompt('🔐 كود المالك السري:');
+      if(secret !== db.settings.store.ownerCode) return toast('❌ كود غلط','err');
+    }
+    const u = {id:uid('u'),name,phone,email,pass,role,points:0,refs:0,ref:'AM-'+Math.random().toString(36).slice(2,7).toUpperCase(),active:true,registeredAt:new Date().toISOString()};
+    if(role==='institution'){ u.org=prompt('🏫 اسم المؤسسة:')||name; u.logo=''; }
+    db.users.push(u); ui.user=u.id; save(); hideLoginScreen(); renderNav(); toast('✅ تم إنشاء الحساب');
+    if(u.role==='owner') ACTS.console();
+  };
+}
+
+function hideLoginScreen(){
+  const ls=$('#loginPage'); if(ls) ls.style.display='none';
+  const store=$('#store'); if(store) store.style.display='';
+}
 function authModal(mode='login'){
   modal(`<h3 style="font-size:20px;margin-bottom:12px"><i class="fas fa-user-shield" style="color:var(--gold-ink)"></i> الحساب</h3>
   <div class="tabsmini"><button class="${mode==='login'?'on':''}" data-act="authTab" data-m="login">دخول</button><button class="${mode==='reg'?'on':''}" data-act="authTab" data-m="reg">حساب جديد</button></div>
   <div id="authBody">${mode==='login'?loginForm():regForm()}</div>
   <div class="hr"></div><div class="note">حسابات تجريبية جاهزة للتجربة:</div>
+  <div class="quick"><button class="btn btn-gold btn-sm" data-act="quick" data-e="owner@amitosh.print"><i class="fas fa-crown"></i> دخول كمالك</button>
+  <button class="btn btn-ghost btn-sm" data-act="quick" data-e="sara@mail.com"><i class="fas fa-user"></i> عميلة</button>
+  <button class="btn btn-ghost btn-sm" data-act="quick" data-e="school@amitosh.print"><i class="fas fa-school"></i> مدرسة</button></div>`);
 }
 const loginForm=()=>`<div class="field"><label>البريد</label><input class="inp" id="liEmail" placeholder="owner@amitosh.print"></div>
   <div class="field" style="margin-top:10px"><label>كلمة المرور</label><input class="inp" type="password" id="liPass" placeholder="123456"></div>
